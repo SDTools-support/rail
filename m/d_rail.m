@@ -3229,15 +3229,8 @@ if iscell(C1.X{3})&contains(C1.X{3}(c13.ua.ch,1),'32')
  set(gca,'YDir','reverse')
 end
 
-if contains(lower(XF.name),'mod')&c13.ua.ch==1
- % ABCD for model
- F=[130;260;445;1087];
- RGB = orderedcolors("gem");
- xline(ga,F(1),'Color','b','LineWidth',2);
- xline(ga,F(2),'Color','g','LineWidth',2);
- xline(ga,F(3),'Color','y','LineWidth',2)
- xline(ga,F(4),'Color','r','LineWidth',2)
-end
+% Resonances drawing 
+gae24('ExpXlines{ci2,TypeVert}')
 
 if 1==2
  c13.ua.YFcn=@(Y)log10(abs(Y));
