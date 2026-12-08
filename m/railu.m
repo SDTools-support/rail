@@ -589,7 +589,7 @@ m_rail.meta.TopNodes=n1;
      end
     end
     if ~isempty(feutil('selelt eltnamehexa',m_rail));
-        RA.RailType='Volume';
+        setValue_(RA,'RailType','Volume');
     end
   end
   m_rail.Elt=feutil('orient;',m_rail);
@@ -621,7 +621,7 @@ function m_rail=RailPrr(RA,m_rail,ms);
 done=1;sdtu.logger.doing(dbstack,'');
   if min(m_rail.Node(:,7))==max(m_rail.Node(:,7)) && ...
        min(m_rail.Node(:,6))==max(m_rail.Node(:,6)) % rail=beam : rigid link
-  elseif strncmpi(RA.RailType,'Vol',3) 
+  elseif strncmpi(cvalue_(RA,'RailType'),'Vol',3) 
     %% #prrLine_for_contact / rigid edges and rail guide for volume -3
     [node,i1]=sortrows(round(m_rail.Node*1e6),[5 7 6]);
     if any(node(:,7)>0) % Expecting straight rail (in Mr)
@@ -1102,6 +1102,7 @@ function   ms=MeshSlice(RO);
     RC.k_ballast=RO.k_ballast; RC.Do{end+1}='k_ballast';
   end
   ms=railu.MeshSliceCheck(mo2,RC); 
+  if isfield(RO,'mFilt');ms.meta.mFilt=RO.mFilt;end
   sdtu.ui.stdFeplot(evt,ms,[]);
   sdtm.store(RT.nmap,sprintf('ms>%s',RO.store));
  end

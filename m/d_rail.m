@@ -212,37 +212,38 @@ dyn_ui('SetWD','@tempdir/TutoJIC'); % change the working directory if necessary
 ofact('mklserv_utils -silent');
 PA=dyn_ui('paramvh');projM=PA.nmap;osM=dyn_ui('paramosM');RT=struct('nmap',projM); 
 projM('dyn_solve.eig')=struct('EigOpt',[5 200 -1e3],'freq','@ll{10,3000,1000}');
+t_rail('RefJicCfg');meshM=projM('Map:MeshCfg');
 ci=iiplot(2);cf=feplot(3);
 %sdtm.urnCb(RT.nmap,'Map:Cb.viewSensTop');
 
 %% step MeshSlice : generate generic slice s1 and joint slice meshes
 % possibly run step uic60view for coarse mesh 
 
-% define joint (actually 6 sleepers)
-RM=cingui('paramedit -DoClean2','prero.railu.MeshSlice', ...
-    {struct('half',0,'RailX',-1500:50:1500, ...
-    'SlX',[-1200 -630 -150 150 630 1200]/1000, ... % cumsum([150 480 570])
-    'RailName','UIC60_Sections.mat#UIC60_U91ra+e','SleeperName','COSTU31NAG', ...
-    'PadType','SN','repMat','{Pad<Pad20}','store','joint', ...
-    'SMass',600,'k_ballast',2e8,'Or_tr',[0 759.4 0.2]/1000),[]});
-RT.nmap('railu.MeshSlice')=struct('CurSlice',RM,'cf',3,'os',{{'@fecom','view2'}});
-railu.MeshSlice(RT);projM=RT.nmap; %
 % define standard sleeper
-RM2=cingui('paramedit -DoClean2','prero.railu.MeshSlice',{struct('half',0,'RailX',-300:50:300, ...
-    'SlX',0,'RailName','UIC60_Sections.mat#UIC60_U91ra','SleeperName','COSTU31NAG', ...
-    'PadType',RM.PadType,'repMat',RM.repMat,'store','s1', ...
-    'SMass',RM.SMass,'k_ballast',2e8,'Or_tr',[0 759.4 0.2]/1000),[]});
+RM2=cingui('paramedit -DoClean2','prero.railu.MeshSlice',{meshM('s1Pad8b'),[]});
 RT.nmap('railu.MeshSlice')=struct('CurSlice',RM2,'cf',3,'os',{{'@fecom','view2'}});
 railu.MeshSlice(RT);s10=RT.nmap('s1');%
+
+% define joint (actually 6 sleepers)
+RM=sdth.sfield('addmissing',meshM('joint'),RM2);
+RM=cingui('paramedit -DoClean2','prero.railu.MeshSlice',{RM,[]});
+RT.nmap('railu.MeshSlice')=struct('CurSlice',RM,'cf',3,'os',{{'@fecom','view2'}});
+railu.MeshSlice(RT);projM=RT.nmap; %
 if 1==2
-  PA.ms=s10;dyn_solve('Eig{SEms,peig2,EigOpt5 20 -1e6}');c20=feplot(20);c20.sel='egid-1';
-  PA.ms=s10;dyn_solve('Eig{SEms,peig50,EigOpt5 20 -1e6}');c20=feplot(20);c20.sel='egid-1';
+  projM('dyn_solve.eig')=struct('EigOpt',[5 50 -1e6],'cf',21,'cfos','dyn_solve.eigCoarse');
+  PA.ms=s10;dyn_solve('Eig{SEms,peig2}');
+  %PA.ms=s10;dyn_solve('Eig{SEms,peig50,EigOpt5 20 -1e6}');c20=feplot(20);c20.sel='egid-1';
   % ms=s1;d1=fe_eig(ms,[5 100 1e3]);feplot(ms,d1)
+
+  PA.nmap('mFilt')={'Name','Indices','color';'BendY',[9 10 12 13],[1 0 0];'Torsion',[18 19 22 23],[0 0 1];'BendZ',[1:3 6 7 25 26 27 30 31],[0 .8 0]};
+  dyn_solve('eig{peig2,cf21,SEs1}');
+
+
 end
 
 %% step RedShort : reduce a short track with both section types
 
-f1=sdtu.f.safe('@tempdir/TutoJIC/MtRedShort_UIC60_U91.mat');
+f1=sdtu.f.safe(sprintf('@tempdir/TutoJIC/MtRedShort_UIC60_U91_%s.mat',RM2.MeshKey));
 % JicReset=1; d_rail('TutoJIC-s{init,MeshSlice,RedShort};');% force reset
 % d_rail('TutoJIC-s{DispS1};')
 if exist(f1,'file')&&~evalin('base','exist(''JicReset'',''var'')');
@@ -317,7 +318,7 @@ end
 %% step preTest : assemble pretest configuration
 
 % scp elan:/o/balmes/scratch/TutoJIC/MtRedPre_UIC60_U91.mat /cygdrive/d/scratch/TutoJIC/.
-f3=sdtu.f.safe('@tempdir/TutoJIC/MtRedPre_UIC60_U91.mat');
+f3=sdtu.f.safe(sprintf('@tempdir/TutoJIC/MtRedPre_UIC60_U91_%s.mat',RM2.MeshKey));
 % JicReset=1; d_rail('TutoJIC-s{init,MeshSlice,RedShort};');% force reset
 % JicReset=1; d_rail('TutoJIC-s{preTest,FreqResp};');% force reset
 if exist(f3,'file')&&~evalin('base','exist(''JicReset'',''var'')')
@@ -348,6 +349,13 @@ if 1==2
  j1=joa; i1=fe_c(j1.DOF,feutil('findnode proid201',j1),'ind');j1.K{4}(i1,i1)=j1.K{4}(i1,i1)*5;
  mt=stack_set(mt,'SE','s1',s1);mt=stack_set(mt,'SE','joint',j1);
 end
+if 1==1 % First initialize wave group filter defined in step mesh
+  PA.mt=mt; 
+  projM('dyn_solve.eig')=struct('EigOpt',[5 50 -1e4],'cf',21,'cfos','dyn_solve.eigCoarse','doFilt',1);
+  dyn_solve('eig{peig2,SEs1}'); % Check labels
+  projM('dyn_solve.eig')=struct('EigOpt',[5 50 -1e4],'cf',21,'cfos','dyn_solve.eigCoarse');
+  d0=dyn_solve('eig{peig300,SEs1}'); % Check labels
+end
 
 % d_rail('TutoJIC-s{init,PreTest};')
 PA=dyn_ui('paramvh');projM=PA.nmap;%osM=dyn_ui('paramosM');
@@ -355,35 +363,34 @@ NM=1200;
 projM('dyn_solve.eig')=struct('EigOpt',[5 NM -1e4],'freq','@ll{50,3000,1000}', ...
     'Out','HamAcc','In','vz52','cf',3,'name','Fz>Az{f,pos,io}','time',{{'u'}}, ...
     'Loss',0,'ci',2); % Loss2 cpx
-
-PA.mt=mt; dyn_solve('eig')
+dyn_solve('eig')
 
 ci=iiplot(2,';');%ci.Stack{'COH'}=[];i1=strncmpi(ci.Stack(:,2),'Fz>',3);ci.Stack{i1,2}='Test';
 gae24('expsf{modulus,ci13,"chW+32:z",,xlim100 1500}')
 gae24('expsf{nline,ci14,"chW+32:z",xlim80 1500}');
-gae24('viewW32_recep')% W32_Recep > 
+gae24('viewW32_recep');iicom('xlim 80 1500')% W32_Recep > 
 %iimouse('view',gca,[ 0.5 0.5 9.16 0.5 0.5 0.5 0.00 1.00 0.00 6.61]);
+%set(findobj(2,'marker','.'),'marker','+','markeredgecolor','k')
 
-figure(1);semilogy(cf.def.data(:,1),'+');axis tight;ii_plp((size(cf.def.data,1)-52)*[1 0]);grid on
-viewDef=fe2ss('@viewDef');
-ci=iiplot; viewDef(ci.ga,struct('CurrentPoint',[300 0 0])); % nearest mode
+if 1==2
 
-
-ci.Stack{end}.ID=struct('po',RT.nmap('Learns1').data([2 3 7:10 13 15:18 20:end],1)*[1 0]);iiplot
-
-c22=feplot(22);feplot(c22,s10);c22.def=RT.nmap('Learns1');c22.sel={'egid-1','showficevalz'};
+ d2=sdth.urn('s1.TR.Filter',PA.mt);[d2.mFilt(d2.data(:,3)) num2cell(d2.data(:,1))]
+ axis(ci.ga(2));ii_plp(d2.data(:,1)*[1 0])
 
 
-% eval(cbM('viewNodeLineR'))
+ figure(1);semilogy(cf.def.data(:,1),'+');axis tight;ii_plp((size(cf.def.data,1)-52)*[1 0]);grid on
+ viewDef=fe2ss('@viewDef');
+ ci=iiplot; viewDef(ci.ga,struct('CurrentPoint',[300 0 0])); % nearest mode
+ ci.Stack{end}.ID=struct('po',RT.nmap('Learns1').data([2 3 7:10 13 15:18 20:end],1)*[1 0]);iiplot
+ c22=feplot(22);feplot(c22,s10);c22.def=RT.nmap('Learns1');c22.sel={'egid-1','showficevalz'};
+end
 
-%s1=fe_case(mt,'Sens','In');d1=struct('def',s1.cta','DOF',s1.DOF,'lab',{s1.lab});
-%s1=fe_case(mt,'Sens','Out');d2=struct('def',s1.cta','DOF',s1.DOF,'lab',{s1.lab});
 
 %% step SleeperResp : solve frequency response and analyze
 d_rail('TutoJIC-s{init,PreTest};')
 projM('dyn_solve.eig')=struct('EigOpt',[5 800 -1e4],'freq','@ll{50,3000,1000}', ...
-    'Out','HamAcc','In','s2a','cf',2,'name','Fz>Az{f,pos,io}','time',{{'u'}}, ...
-    'Loss',2,'ci',3);
+    'Out','HamAcc','In','s2a','cf',2,'cfos',{{'dyn_solve.eigCoarse'}}, ...
+    'name','Fz>Az{f,pos,io}','time',{{'u'}},'Loss',2,'ci',3);
 PA.mt=mt; dyn_solve('eig')
 
 
@@ -416,14 +423,6 @@ end
 
  %d1=stack_get(s1,'','Learn','g');c22=feplot(22,';');feplot(c22,s10,fe_def('subdef',d1,d1.data(:,2)==2));
  
- if 1==1 % First check selection of wave groups
-  PA.mt=mt; 
-  %   'H.Bending',12+(1:8),[1 0 0];'V.Bending',37:44,[0 .8 0];'Torsion',[25:28 33:36],[0 0 1]}}, ...
-  %'Group',{{'Name','Indices','color';'H.Bending',1:4,[1 0 0];'V.Bending',5:8,[0 .8 0];'Torsion',9:12,[0 0 1]}}, ...
-  % with added mass 
-  PA.nmap('mFilt')={'Name','Indices','color';'BendY',[9 10 12 13],[1 0 0];'Torsion',[18 19 22 23],[0 0 1];'BendZ',[1:3 6 7 25 26 27 30 31],[0 .8 0]};
-  dyn_solve('eig{peig2,cf21,SEs1}');
- end
  s1=stack_get(PA.mt.Stack,'','s1','g');%PA.ms=s1;
  RO=struct('Range',struct('ncx',1./linspace(.05,.49,100)),'fmax',3e3,'EigOpt',[2 80 0],'projM',projM,'UseLong',1);
  projM('fe_homo.dftDisp')=RO; % store option
