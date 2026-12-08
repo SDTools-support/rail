@@ -415,31 +415,35 @@ end
 %% step dispS1
 
  %d1=stack_get(s1,'','Learn','g');c22=feplot(22,';');feplot(c22,s10,fe_def('subdef',d1,d1.data(:,2)==2));
- %PA.mt=mt; dyn_solve('eig{peig2.0408,cf21,SEs1}');
-
- s1=stack_get(mt.Stack,'','s1','g');%PA.ms=s1;
- RO=struct('Range',struct('ncx',1./linspace(.05,.49,100)), ...
-    'fmax',3e3,'ModalFilter',20,'Group',{{'Name','Indices','color'; 
-      'H.Bending',1:4,[1 0 0];'V.Bending',5:8,[0 .8 0];'Torsion',9:12,[0 0 1]}}, ...
-    'EigOpt',[2 80 0],'projM',projM,'UseLong',1);
- RO=struct('Range',struct('ncx',1./linspace(.05,.49,100)), ...
-     'fmax',3e3,'ModalFilter',1/.49,'Group',{{'Name','Indices','color'; 
-     'H.Bending',12+(1:8),[1 0 0];'V.Bending',37:44,[0 .8 0];'Torsion',[25:28 33:36],[0 0 1]}}, ...
-     'EigOpt',[2 80 0],'projM',projM,'UseLong',1);
+ 
+ if 1==1 % First check selection of wave groups
+  PA.mt=mt; 
+  %   'H.Bending',12+(1:8),[1 0 0];'V.Bending',37:44,[0 .8 0];'Torsion',[25:28 33:36],[0 0 1]}}, ...
+  %'Group',{{'Name','Indices','color';'H.Bending',1:4,[1 0 0];'V.Bending',5:8,[0 .8 0];'Torsion',9:12,[0 0 1]}}, ...
+  % with added mass 
+  PA.nmap('mFilt')={'Name','Indices','color';'BendY',[9 10 12 13],[1 0 0];'Torsion',[18 19 22 23],[0 0 1];'BendZ',[1:3 6 7 25 26 27 30 31],[0 .8 0]};
+  dyn_solve('eig{peig2,cf21,SEs1}');
+ end
+ s1=stack_get(PA.mt.Stack,'','s1','g');%PA.ms=s1;
+ RO=struct('Range',struct('ncx',1./linspace(.05,.49,100)),'fmax',3e3,'EigOpt',[2 80 0],'projM',projM,'UseLong',1);
  projM('fe_homo.dftDisp')=RO; % store option
  RD=struct('mno',(0:10)','cf',102,'ci',112,'ktype','kc','unit','SI', ...
     'cios',{{'@line',{'marker','.','linestyle','none'}}},...
-    'cfos',{{'d.',{'FiCevalZ'},'p.',{'ImToFigN','WrW49c'}}},'fmax',3e3, ...
-    'sel','egid-1');
+    'cfos',{{'d.',{'FiCevalZ'},'p.',{'ImToFigN','WrW49c'}}},'fmax',3e3,'sel','egid-1');
  projM('fe_homo.dftInitSelDef')=RD;
- fe_homo('dftDisp',s1,RO);fe_homo('dfpInitSelDef',struct('projM',projM))
- xlim([0 1500]);
+ fe_homo('dftDisp',s1,RO);fe_homo('dfpInitSelDef',struct('projM',projM)); xlim([0 1500]);
  % comgui('imwrite',112,'R26_S1_Disp.png')
  % comgui('imwrite',112,'R26_S1_DispPad8.png')
 
 if 1==2 % Display modes of superelements
   PA=dyn_ui('paramvh'); PA.mt=mt;PA.nmap('dyn_solve.eig')=struct('EigOpt',[5 100 -1e5]);
   dyn_solve('eigSEs1 -cf21'); dyn_solve('eigSEjoint -cf20')
+  n1=[sortrows(feutil('getnode proid399',s1),5);sortrows(feutil('getnode proid398',s1),5)];
+  n1=reshape(n1(:,1),[],2);cg=get(102,'userdata');
+
+  d1=projM('CurDftDef');
+  fe_c(d1.DOF,n1(:,1)+.03)*d1.def
+
 end
 
 
@@ -3028,8 +3032,7 @@ elseif comstr(Cam,'pcin');
 
 
 
- % augment cinM/osM using preRO/preOs
- sdtm.pInitPre([nargout exist('preRO','var') exist('preOs','var')]);
+ sdtm.pInitPre([nargout exist('preRO','var') exist('preOs','var')]); % augment cinM/osM using preRO/preOs
 
 elseif comstr(Cam,'idx')
  %% #idx manual indexing operations  d_rail('idxverb')
