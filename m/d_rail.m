@@ -2401,7 +2401,8 @@ elseif comstr(Cam,'jic');
    switch lower(RO.Other{j1})
    case 'fixpos'
       cf=feplot(3,';');n1=cf.CStack{'Test'}.Node+[0 0 0 0   -7.5*.6 0 0]; %shift origin
-      x=n1(:,5)/.6;
+      x=round(n1(:,5)/.6*100)/100;
+      if min(x)==-2&&max(x)==30.5;x=x+1;end % Robust to shift
       st1=intersect({'Test','COH','Hlog'},ci.Stack(:,2));
       for j2=1:length(st1)
        C1=ci.Stack{st1{j2}}; 
@@ -2542,6 +2543,42 @@ elseif comstr(Cam,'jic');
      line(t,vel.Y(it)*RT.vcoef*RT.hdof(:)','Tag','vharm', ...
          'linestyle','none','marker','+','Color','k');
      end
+    elseif strncmpi(RO.Other{j1},'qg',4)        
+        %% #ViewJIC.Qg : d_rail('ViewJic{qg}') principal coordinates -3
+        ci=get(2,'userdata'); projM=ci.data.nmap.nmap;
+        RC=projM('d_rail.ViewJic.Qg'); 
+        c16=sdth.urn('iiplot(2).clone(16)');c15=sdth.urn('iiplot(2).clone(15)');
+        % Keep SVD sensors
+        C1=ci.Stack{'Test'};i1=~sdtm.regContains(C1.X{2}(:,1),RC.Out);
+        C1.X{2}(i1,:)=[];C1.Y(:,i1,:)=[];
+        % xxx flip sign of F+2Y, F+32Y 
+        i3=sdtm.regContains(C1.X{2}(:,1),'^F.*Y$');C1.Y(:,i3,:)=-C1.Y(:,i3,:);
+
+        %C2=ii_mmif('mmif -struct',C1);C2.name=['MMIF32_' C1.name];iicom(c15,'curveinit',C2)
+        C1.name=[RC.Root C1.name];iicom(c15,'curveinit',C1);
+        iicom(c15,'ch',{'Out',size(C1.Y,2);'Pos',52})
+
+        %RC=struct('wtarg',[181 129 1514 887],'ptarg',51:52,'band',[120 190 2; 1510 1530 1;870 890 1]);
+        C3=C1; C3.name=['Gen' C1.name];   C2=C1;j4=0;
+        for j3=1:size(RC.band,1)
+            %iw=find(abs(C1.X{1}-RC.wtarg(j3))/RC.wtarg(j3)<.02);  
+            iw=C1.X{1}>RC.band(j3,1)&C1.X{1}<RC.band(j3,2);  
+            [u,s,v]=vhandle.matrix.rsvd(reshape(permute(C2.Y(iw,:,RC.ptarg),[1 3 2]),[],size(C1.Y,2)));
+            v(:,RC.band(j3,3)+1:end)=[];j4=j4(end)+(1:size(v,2));
+            Y=permute(C2.Y,[2 1 3]); Z=(v'*reshape(Y,size(Y,1),[]));
+            Y=Y-reshape(v*Z,size(Y));   C2.Y=permute(Y,[2 1 3]);%rest
+            C3.Y(:,j4,:)=permute(reshape(Z,size(Z,1),size(C1.Y,1),[]),[2 1 3]);
+            for j2=1:size(v,2);C3.X{2}{j4(j2)}=sprintf('q(v%.0f)',RC.wtarg(j4(j2)));end
+            C3.v(:,j4)=v;
+        end
+        C2.name='Rest';iicom(c15,'curveinit',{'curve',C1.name,C1;'curve',C2.name,C2;});iicom(c15,'ch',{'Out',1:4;'Pos',52})
+        set(c15.ua.ob(5:8,1),'linestyle',':')
+        iicom(c16,'curveinit',C3);iicom(c16,'ch',{'Out',1:length(RC.wtarg);'Pos',52})
+        asTex(vhandle.tab([{''} num2cell(RC.wtarg(1:size(C3.v,2)));C1.X{2}(:,1) num2cell(round(C3.v))]))
+        cdm.annot(RC.annot)
+        sdth.os(16,'p.',{'ImGrid','ImSw80','WrW49c'});
+
+    else; error('Not implemented')
     end
    end
   end
