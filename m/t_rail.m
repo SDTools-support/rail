@@ -39,6 +39,63 @@ matgui('jpl.asMd')
 sdtweb('_link','t_dynavoie(''SliceTest'')')
 
 
+elseif comstr(Cam,'jiccfg')
+%% #RefJicCfg : history of jic Mesh configurations
+
+PA=dyn_ui('paramvh');projM=PA.nmap;
+meshM=projM('Map:MeshCfg'); 
+if ~isa(meshM,'vhandle.nmap');
+    meshM=vhandle.nmap;projM('Map:MeshCfg')=meshM;
+end
+%% version with kballast too high 
+%sdtm.urnCb(RT.nmap,'Map:Cb.viewSensTop');
+RM2=struct('half',0,'RailX',-300:50:300,'SlX',0, ...
+    'RailName','UIC60_Sections.mat#UIC60_U91ra','SleeperName','COSTU31NAG', ...
+    'PadType','SN','repMat','{Pad<Pad20}', ...
+    'SMass',235,'k_ballast',2e8,'Or_tr',[0 759.4 0.2]/1000, ...
+    'store','s1','MeshKey','s1Pad8b');
+RM2.mFilt={'Name','Indices','color';
+      'Sry',[4 5 12 21],[];'Sz',[3 2 1 6 11 16 24],[];'So',[25:31 34],[]
+      'Rya',[7 9],[1 0 0];'Rys',[8 10],[1 0 0];
+      'Rrxs',[13 15],[0 0 1];'Rrxa',[14 17 18],[0 0 1];
+      'Rzs',[19 22],[0 1 0];'Rza',[20 23],[0 0 1];
+      'Rby',[32 33 35 36],[0 1 1]
+      }; % give mode names based on analysis of k_c=1/2cell
+meshM(RM2.MeshKey)=RM2; 
+
+RM=struct('RailX',-1500:50:1500, ...
+    'SlX',[-1200 -630 -150 150 630 1200]/1000, ... % cumsum([150 480 570])
+    'RailName','UIC60_Sections.mat#UIC60_U91ra+e', ...
+    'store','joint','MeshKey','joint');
+meshM(RM.MeshKey)=RM; 
+
+if 1==2
+
+RM=struct('half',0,'RailX',-1500:50:1500, ...
+    'SlX',[-1200 -630 -150 150 630 1200]/1000, ... % cumsum([150 480 570])
+    'RailName','UIC60_Sections.mat#UIC60_U91ra+e','SleeperName','COSTU31NAG', ...
+    'PadType','SN','repMat','{Pad<Pad20}','store','joint', ...
+    'SMass',235,'k_ballast',2e8,'Or_tr',[0 759.4 0.2]/1000,'MeshKey','JicPad8');
+meshM(RM.MeshKey)=RM; 
+RM2=struct('RailX',-300:50:300,'SlX',0,'RailName','UIC60_Sections.mat#UIC60_U91ra', ...
+    'store','s1','MeshKey','Slice');
+RM2.mFilt={'Name','Indices','color';
+      'Sry',[4 5 12 21],[];'Sz',[1 6 11 16 24],[];'So',[25:31 34],[]
+      'Rya',[7 9],[1 0 0];'Rys',[8 10],[1 0 0];
+      'Rrxs',[13 15],[0 0 1];'Rrxa',[14 17 18],[0 0 1];
+      'Rzs',[3 19 22],[0 1 0];'Rza',[2 20 23],[0 0 1];
+      'Rby',[32 33 35 36],[0 1 1]
+      }; % give mode names based on analysis of k_c=1/2cell
+meshM(RM2.MeshKey)=RM2; 
+end 
+%SMass 235, 600
+% struct('half',0,'RailX',-300:50:300, ...
+%     'SlX',0,'RailName','UIC60_Sections.mat#UIC60_U91ra','SleeperName','COSTU31NAG', ...
+%     'PadType',RM.PadType,'repMat',RM.repMat,'store','s1', ...
+%     'SMass',RM.SMass,'k_ballast',2e8,'Or_tr',[0 759.4 0.2]/1000)
+
+
+
 elseif comstr(Cam,'period')
 %% #RefPeriod : reactivate periodic computations on one sleeper
 
