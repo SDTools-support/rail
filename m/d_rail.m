@@ -2399,7 +2399,7 @@ elseif comstr(Cam,'jic');
   for j1=1:length(RO.Other)
    switch lower(RO.Other{j1})
    case 'fixpos'
-      cf=feplot(3,';');n1=cf.CStack{'Test'}.Node+[0 0 0 0   -7.5*.6 0 0]; %shift origin
+      cf=feplot(3,';');n1=cf.CStack{'Test'}.Node+[0 0 0 0 -7.5*.6 0 0]; %shift origin
       x=round(n1(:,5)/.6*100)/100;
       if min(x)==-2&&max(x)==30.5;x=x+1;end % Robust to shift
       st1=intersect({'Test','COH','Hlog'},ci.Stack(:,2));
@@ -3235,7 +3235,7 @@ ua=get(ga,'userdata');
 XF=cf.Stack{ua.sList{1}};
 delete(findobj(ga,'tag','now'));
 if isfield(ua,'XSetLim');x=ua.XSetLim;else; x=ga.XLim;end
-h=line((min(x)*1.005+max(x)*-.005)*ones(size(XF.Y,2),1), XF.X{2},'marker','.', ...
+h=line((min(x)+0.25)*ones(size(XF.Y,2),1), XF.X{2},'marker','.', ...
     'linestyle','none','color','r','parent',ga,'tag','now');
 axis tight;
 c13=iiplot(13,';'); i1=find(contains(c13.Stack(:,2),'SF'));
@@ -3249,8 +3249,15 @@ elseif contains(lower(C1.name),'vzlf')||contains(lower(C1.name),'vyhf')
   22.8000 4.0400 4.5000 4.5000 4.4500 5.1000 5.1000 5.0500 5.7000]-3.9)/0.6;
 elseif contains(lower(C1.name),'mod3')
  PosAcc=[0.3 0.9 1.2 1.5]/0.6;
+elseif contains(lower(C1.name),'sms')||contains(lower(C1.name),'ms')
+ PosAcc=0;
 else
  PosAcc=[];
+end
+
+% reverse plot for S+32 sensors
+if iscell(C1.X{3})&contains(C1.X{3}(c13.ua.ch,1),'32')
+ set(gca,'YDir','reverse')
 end
 
 if ~isempty(PosAcc)
@@ -3262,18 +3269,12 @@ if ~isempty(PosAcc)
   yline(PosAcc(c13.ua.ch),'k--','LineWidth',1.5);
  end
 end
- 
-% reverse plot for S+32 sensors
-if iscell(C1.X{3})&contains(C1.X{3}(c13.ua.ch,1),'32')
- set(gca,'YDir','reverse')
-end
 
-% Resonances drawing 
-gae24('ExpXlines{ci2,TypeVert}')
+% % Resonances drawing 
+% gae24('ExpXlines{ci2,TypeVert}')
 
 if 1==2
  c13.ua.YFcn=@(Y)log10(abs(Y));
-
  Y=c13.Stack('vZlf-SF').Y(:,:,c13.ua.ch);
  r2=mean(abs(Y),1); [~,i2]=max(r2); % position of highest mean response
  Y=log10(abs(Y));% Y=Y-Y(:,i2);
