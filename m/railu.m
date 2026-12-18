@@ -589,7 +589,7 @@ m_rail.meta.TopNodes=n1;
      end
     end
     if ~isempty(feutil('selelt eltnamehexa',m_rail));
-        setValue_(RA,'RailType','Volume');
+        setValue_(RO,'RailType','Volume');
     end
   end
   m_rail.Elt=feutil('orient;',m_rail);
